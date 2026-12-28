@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="imgs/icon-180.png">
+<title>陪陪林聰明</title>
+<style>
+  :root {
+    --accent: #ff6b8b; --alt: #4b5384; --bg: #14162a; --bg-light: #2b3050;
+    --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+    --wink: url('imgs/wink.jpg') center 30% / cover no-repeat, var(--bg);   /* 主選單／選關背景 */
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; color: #fff;
+    background: radial-gradient(circle at 50% 40%, var(--bg-light), var(--bg));
+    font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+    overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; touch-action: manipulation; }
+
+  /* ---- 畫面切換 ---- */
+  .screen { position: fixed; inset: 0; display: none; }
+  .screen.active { display: flex; }
+  .center {
+    flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; gap: 14px;
+  }
+  .center h1 { font-size: 40px; margin: 0 0 10px; }
+  .center p { font-size: 18px; line-height: 1.6; margin: 0; max-width: 420px; opacity: .92; }
+
+  .btn {
+    width: min(82vw, 340px); padding: 16px 20px; font-size: 20px; font-weight: 700;
+    color: #fff; background: var(--accent); border: 0; border-radius: 16px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.28); cursor: pointer;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.28); }
+  .btn.alt { background: var(--alt); }
+  .btn:disabled { background: #3a3e5c; color: #888da8; box-shadow: none; cursor: default; transform: none; }
+  .btn small { display: block; font-size: 13px; font-weight: 400; opacity: .85; margin-top: 3px; }
+
+  /* ---- 開場影片 ---- */
+  #introVideo {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; background: #000; display: none;
+  }
+  #screen-intro { align-items: center; justify-content: center; }
+  /* 開場前的遮罩：整個畫面變暗、點任何地方都會開始；中下方是白底的提示 */
+  #tapStart {
+    position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
+    justify-content: flex-end; padding-bottom: 22vh; background: rgba(0,0,0,.72); cursor: pointer;
+  }
+  #tapLabel {
+    background: #fff; color: #111; font-size: 20px; font-weight: 700;
+    padding: 14px 28px; border-radius: 999px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
+  }
+  #screen-choice { background: linear-gradient(transparent 40%, rgba(0,0,0,.85)); justify-content: flex-end;
+    padding-bottom: calc(var(--sab) + 40px); }
+  #screen-choice .btn { width: min(88vw, 400px); }
+
+  /* ---- 求我 ---- */
+  #begPrompt { font-size: 24px; font-weight: 700; }
+  #begCount { font-size: 18px; opacity: .8; }
+  #begBtn {
+    font-size: 150px; line-height: 1; background: none; border: 0; padding: 10px; cursor: pointer;
+  }
+  #begBtn.pop { animation: pop .18s ease-out; }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.25) rotate(-6deg); } 100% { transform: scale(1); } }
+
+  /* ---- 主選單 / 選關：wink.jpg 背景 ---- */
+  /* 主選單：標題在最上、按鈕在最下，中間（貓臉的位置）留空 */
+  #screen-menu {
+    justify-content: space-between;
+    padding: calc(var(--sat) + 26px) 24px calc(var(--sab) + 34px);
+    background:
+      linear-gradient(rgba(0,0,0,.5), transparent 20%, transparent 62%, rgba(0,0,0,.7)),
+      var(--wink);
+  }
+  #screen-menu h1 { margin: 0; text-shadow: 0 2px 12px rgba(0,0,0,.8); }
+  .menuBtns { display: flex; flex-direction: column; gap: 14px; align-items: center; width: 100%; }
+  #screen-levels {
+    background:
+      linear-gradient(rgba(10,12,25,.72), rgba(10,12,25,.72)),
+      var(--wink);
+  }
+  .levels { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+  #screen-levels h1 { margin-bottom: 0; }
+  #screen-levels .btn { padding: 12px 20px; }
+
+  /* ---- 遊戲 ---- */
+  #screen-game { display: none; }
+  #screen-game.active { display: block; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0; text-align: center; pointer-events: none;
+    padding-top: calc(var(--sat) + 14px);
+    font-size: 34px; font-weight: 800; text-shadow: 0 2px 8px rgba(0,0,0,.45);
+    font-variant-numeric: tabular-nums;
+  }
+  #bar { position: absolute; top: 0; left: 0; height: 6px; width: 0; background: var(--accent); pointer-events: none; }
+  #ready {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-start; padding-top: 22vh; text-align: center; pointer-events: none;
+    background: rgba(10,12,25,.45); gap: 8px;
+  }
+  #ready.hidden { display: none; }
+  #ready h2 { font-size: 30px; margin: 0; }
+  #ready p { font-size: 18px; margin: 0; opacity: .9; }
+  #quitBtn {
+    position: absolute; left: 14px; top: calc(var(--sat) + 12px);
+    pointer-events: auto; width: auto; padding: 10px 16px; font-size: 16px;
+  }
+  #toast {
+    position: absolute; left: 0; right: 0; top: 22vh; text-align: center; pointer-events: none;
+    font-size: 22px; font-weight: 800; opacity: 0; transition: opacity .4s;
+    text-shadow: 0 2px 10px rgba(0,0,0,.7); padding: 0 20px;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ---- 過關畫面 ---- */
+  #screen-clear {
+    background: #000; flex-direction: column; align-items: center; gap: 12px;
+    padding: calc(var(--sat) + 16px) 20px calc(var(--sab) + 20px);
+  }
+  #clearTitle {
+    flex: none; font-weight: 900; color: #fff; background: #000; text-align: center;
+    font-size: clamp(40px, 11vw, 72px); line-height: 1.1;
+  }
+  #clearTitle.ok { color: #3ddc84; }
+  #clearTitle.fail { color: #ff4a4a; }
+  #clearSub { flex: none; font-size: 18px; font-weight: 700; color: #fff; margin-top: -6px; }
+  #frameWrap { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  #clearImg {   /* 畫框：外框木色 + 內襯白邊，圖片等比縮放 */
+    display: block; max-width: 100%; max-height: 100%; object-fit: contain;
+    background: #f4efe6; padding: 8px;
+    border: 12px solid #b8863b; outline: 3px solid #5a3a12; outline-offset: -1px; border-radius: 4px;
+    box-shadow: inset 0 0 0 2px #7a5420, 0 10px 30px rgba(0,0,0,.7);
+  }
+  #clearBottom { flex: none; display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
+  #bubble {
+    position: relative; background: #fff; color: #222; font-size: 24px; font-weight: 800; line-height: 1.4;
+    padding: 14px 24px; border-radius: 26px; max-width: 90vw; text-align: center;
+    white-space: pre-wrap; box-shadow: 0 6px 22px rgba(0,0,0,.45); margin-top: 8px;
+  }
+  #bubble::before {      /* 對話框的小尖角，朝上指向畫框 */
+    content: ''; position: absolute; top: -14px; left: 50%; margin-left: -14px;
+    border: 14px solid transparent; border-top: 0; border-bottom-color: #fff;
+  }
+
+  /* ---- 音樂開關（右上角）---- */
+  #musicBtn {
+    position: fixed; z-index: 40; display: none; align-items: center; justify-content: center;
+    right: 14px; top: calc(var(--sat) + 12px); width: 46px; height: 46px;
+    font-size: 22px; line-height: 1; padding: 0; color: #fff; cursor: pointer;
+    background: rgba(20,22,42,.62); border: 1px solid rgba(255,255,255,.3); border-radius: 50%;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  }
+
+  .btnCol { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+
+  /* ---- 對話框 ---- */
+  #dialog {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+    background: rgba(5,6,15,.72); padding: 24px;
+  }
+  #dialog.show { display: flex; }
+  #dialogCard {
+    background: #262b4a; border-radius: 22px; padding: 28px 22px 22px; width: min(88vw, 380px);
+    text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,.5);
+  }
+  #dialogMsg { font-size: 24px; font-weight: 700; line-height: 1.4; margin: 0; }
+  #dialogSub { font-size: 16px; opacity: .85; margin: 0; white-space: pre-line; line-height: 1.5; }
+  #dialogCard .btn { width: 100%; }
+</style>
+</head>
+<body>
+
+<!-- 開場影片（intro / choice 畫面共用） -->
+<video id="introVideo" playsinline webkit-playsinline preload="auto" poster="imgs/intro-poster.jpg">
+  <source src="imgs/intro.mp4" type="video/mp4">
+</video>
+
+<button id="musicBtn" aria-label="開關音樂">🔊</button>
+<audio id="bgm" src="imgs/bgm.m4a" loop preload="auto"></audio>
+
+<div id="screen-intro" class="screen">
+  <div id="tapStart" role="button"><span id="tapLabel">提高音量並播放</span></div>
+</div>
+
+<div id="screen-choice" class="screen center">
+  <button class="btn alt" id="btnAgain">不過癮，再看一次</button>
+  <button class="btn" id="btnPlay">好啦，想我就來陪林聰明玩吧</button>
+</div>
+
+<div id="screen-beg" class="screen center">
+  <div id="begPrompt"></div>
+  <button id="begBtn" aria-label="拜託">🙏</button>
+  <div id="begCount"></div>
+</div>
+
+<div id="screen-menu" class="screen center">
+  <h1>陪陪林聰明</h1>
+  <div class="menuBtns">
+    <button class="btn alt" id="btnHow">遊玩方式</button>
+    <button class="btn" id="btnStart">開始逗貓</button>
+  </div>
+</div>
+
+<div id="screen-levels" class="screen center">
+  <h1>選擇關卡</h1>
+  <div class="levels" id="levelList"></div>
+  <button class="btn alt" id="btnLevelsBack" style="margin-top:6px">返回</button>
+</div>
+
+<div id="screen-game" class="screen">
+  <canvas id="c"></canvas>
+  <div id="bar"></div>
+  <div id="hud">0.0 秒</div>
+  <div id="toast"></div>
+  <div id="ready">
+    <h2 id="readyTitle"></h2>
+    <p>按住螢幕開始<br>拖曳手指，別被貓咪碰到！</p>
+  </div>
+  <button class="btn alt" id="quitBtn">← 返回</button>
+</div>
+
+<div id="screen-clear" class="screen">
+  <div id="clearTitle">過關！！</div>
+  <div id="clearSub"></div>
+  <div id="frameWrap"><img id="clearImg" alt=""></div>
+  <div id="clearBottom">
+    <div id="bubble"><span id="bubbleText"></span></div>
+    <div id="clearBtns" class="btnCol"></div>
+  </div>
+</div>
+
+<div id="dialog">
+  <div id="dialogCard">
+    <p id="dialogMsg"></p>
+    <p id="dialogSub"></p>
+    <div id="dialogBtns" class="btnCol"></div>
+  </div>
+</div>
+
+<script>
+// ================= 參數（想調整就改這裡）=================
+const CONFIG = {
+  // —— 流程 ——
+  begCount: 10,                // 「拜託我」要點幾次
+  begReplayDelayMs: 250,       // 點完最後一下後，等多久開始重播 intro
+  winSeconds: 20,              // 每關撐幾秒算過關
+  toastMs: 2500,               // 「已撐過 N 秒」提示顯示多久
+  skipTaps: 4,                 // 開場影片：連按幾下就跳過
+  skipTapGapMs: 1000,          // 連按的間隔上限（超過就重新計算）
+  eggHoldMs: 7000,             // 彩蛋：連點關卡兩下，第二下長按這麼久就直接過關
+  eggDoubleTapMs: 350,         // 兩下點擊的間隔上限
+
+  // —— 貓咪外觀 ——
+  catRadiusRatio: 0.09,        // 貓頭半徑（螢幕短邊比例，也是碰撞範圍）
+  tiltDeg: 30,                 // 左右來回傾斜的角度（± 這個值）
+  tiltSwingSec: 1.0,           // 從一邊擺到另一邊要幾秒
+  mouthSwitchSec: 1.0,         // 閉嘴／張嘴每隔幾秒切換一次
+  graceAlpha: 0.45,            // 出生保護期間的透明度
+
+  // —— 貓咪行為 ——
+  blinkHideSec: 0.5,           // 消失的秒數（第 4 關起）
+  blinkFirstSec: [1.5, 3.0],   // 開局後多久第一次消失（秒，隨機範圍）
+  blinkGapSec: [1.2, 2.7],     // 消失結束後，多久再消失一次（秒，隨機範圍）
+  spawnGraceSec: 0.5,          // 第 5、6 關：貓咪剛出現的幾秒內不會判定碰到手指
+  spawnMinDistRatio: 0.45,     // 一般關卡出生點離手指至少多遠（螢幕短邊比例）
+  spawnTries: 40,              // 找出生點最多試幾次
+  wanderMaxDeg: 40,            // 前進方向偏離手指方向的最大角度（隨機擺動）
+  wanderEverySec: [0.35, 0.9], // 每隔多久換一次偏移方向（秒，隨機範圍）
+  wanderSmooth: 6,             // 偏移方向轉過去的平滑速度（越大越快）
+  wanderFadeRatio: 0.3,        // 離手指小於這個距離（短邊比例）時，偏移逐漸縮小，才追得到
+  wobbleFreq: [2.6, 5.1],      // 忽快忽慢：兩個波的基本頻率
+  wobbleFreqJitter: [0.55, 1.55], // 每隻貓的頻率再乘上這個隨機倍率
+  wobbleMix: 0.7,              // 第一個波佔的比重（第二個波佔 1 - 這個值）
+
+  // —— 畫面 ——
+  readyCatY: 0.62,             // 開始前預覽貓的高度（螢幕高度比例）
+  targetRingRatio: 0.06,       // 手指標記的外圈半徑（短邊比例）
+  targetDotRatio: 0.015,       // 手指標記的中心點半徑（短邊比例）
+  maxDpr: 2,                   // 畫布最高解析度倍率
+  maxDt: 0.05,                 // 單一影格最大時間（秒），避免切分頁回來後貓咪瞬移
+};
+
+// ---- 速度（單位：每秒移動「螢幕短邊」的幾倍）----
+const SPEED1 = 0.38;                 // 第 1 關
+const SPEED2 = 1.10;                 // 第 2 關
+const WOBBLE_MIN = 0.55;             // 第 3 關起：忽快忽慢的最慢速度
+const WOBBLE_FAST_RATIO = 3;         // 最快 = 最慢的幾倍
+const WOBBLE = { min: WOBBLE_MIN, max: WOBBLE_MIN * WOBBLE_FAST_RATIO };
+const L5_CATS = 2;                               // 第 5 關貓的數量
+const GROW = { every: 5 };                       // 第 6 關：每幾秒多一隻（沒有上限）
+const RAMP = { after: 15, factor: 1.1, max: 2 }; // 第 6 關：幾秒後每秒 ×factor，最多 ×max
+
+// 每一關都建立在前一關之上：
+// 3 = 忽快忽慢；4 = 3 + 消失；5 = 4 + 多隻貓；6 = 4 + 貓越來越多、越來越快（無終點）
+const L3 = { wobble: WOBBLE };
+const L4 = { ...L3, blink: true };
+const L5 = { ...L4, cats: L5_CATS, multiSpawn: true };
+const L6 = { ...L4, grow: GROW, ramp: RAMP, endless: true, multiSpawn: true };
+
+const LEVELS = [
+  { id: 1, name: '第一關 - 初來乍到', desc: '林聰明有些生澀', speed: SPEED1 },
+  { id: 2, name: '第二關 - 漸入佳境', desc: '要加速了', speed: SPEED2 },
+  { id: 3, name: '第三關 - 能屈能伸', desc: `林聰明學會變速了`, ...L3 },
+  { id: 4, name: '第四關 - 飄忽不定', desc: `林聰明會隱形了`, ...L4 },
+  { id: 5, name: '第五關 - 雙龍搶豬', desc: `什麼...還會分身！？`, ...L5 },
+  { id: 6, name: '第六關 - 譁眾取寵',
+    desc: `逃到天崖海角也要追到你`, ...L6 },
+];
+
+// 過關畫面：圖片 + 對話內容（= 檔名「-」後面那串，含空格與符號）
+const CLEAR = {
+  1: { img: 'imgs/1-好的開始是成功的一半.jpg', text: '好的開始是成功的一半' },
+  2: { img: 'imgs/2-chu~~~.JPEG',              text: 'chu~~~' },
+  3: { img: 'imgs/3-66666666.jpg',             text: '66666666' },
+  4: { img: 'imgs/4-叫我 楓季股長.jpg',        text: '叫我 楓季股長' },
+  5: { img: 'imgs/5-嘻嘻 送你一朵花.jpg',      text: '嘻嘻 送你一朵花' },
+  6: { img: 'imgs/6-林聰明累得睡著了.jpg',     text: '林聰明累得睡著了' },
+};
+const FAIL = { img: 'imgs/Failed-信不信老娘矇眼都比你強.jpg', text: '信不信老娘矇眼都比你強' };
+
+// 貓咪頭像：閉嘴／張嘴兩張圖，尺寸與圓臉位置完全相同
+// cx/cy = 圖中圓形臉的圓心、R = 圓半徑（px），用來讓圓臉剛好等於碰撞半徑
+const CAT_SRC = { closed: 'imgs/main_catcher_round.png', open: 'imgs/main_catcher_open.png' };
+const CAT_IMG = { cx: 239.6, cy: 275.5, R: 237.8 };
+
+// ================= 小工具 =================
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const DEG = Math.PI / 180;
+const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+const randIn = ([lo, hi]) => rand(lo, hi);
+const ANIM_PERIOD = Math.max(CONFIG.tiltSwingSec, CONFIG.mouthSwitchSec) * 2;   // 隨機起始時間的範圍
+
+// 播放媒體；被瀏覽器擋下時呼叫 onBlocked
+function tryPlay(media, onBlocked = () => {}) {
+  const p = media.play();
+  if (p && p.catch) p.catch(onBlocked);
+}
+
+// 在 box 裡產生一排按鈕；按下時先執行 before 再執行該按鈕的 onClick
+function fillButtons(box, buttons, before) {
+  box.innerHTML = '';
+  for (const b of buttons) {
+    const el = document.createElement('button');
+    el.className = 'btn' + (b.alt ? ' alt' : '');
+    el.textContent = b.text;
+    el.onclick = () => { before && before(); b.onClick && b.onClick(); };
+    box.appendChild(el);
+  }
+}
+
+// ================= 畫面切換 / 音樂 =================
+const video = $('introVideo');
+const bgm = $('bgm');
+const musicBtn = $('musicBtn');
+const VIDEO_SCREENS = new Set(['intro', 'choice']);            // 這兩個畫面底下顯示影片
+const MUSIC_SCREENS = new Set(['menu', 'levels', 'game', 'clear']);   // 這幾個畫面有背景音樂
+let current = '';
+let musicOn = localStorage.getItem('musicOn') !== '0';
+
+// 背景音樂：從主選單開始播，之後每切換一次頁面就從頭播放、無限循環
+// prev = 上一個畫面。遊戲結束跳出過關／失敗畫面（game → clear）時，音樂不重置，繼續播
+function syncMusic(name, prev) {
+  if (!MUSIC_SCREENS.has(name) || !musicOn) { bgm.pause(); return; }
+  if (!(name === 'clear' && prev === 'game')) bgm.currentTime = 0;
+  tryPlay(bgm);
+}
+
+// 音樂按鈕：只在有音樂的畫面出現，而且遊戲進行中不顯示
+function updateMusicBtn() {
+  const show = MUSIC_SCREENS.has(current) && !(current === 'game' && state === 'playing');
+  musicBtn.style.display = show ? 'flex' : 'none';
+  musicBtn.textContent = musicOn ? '🔊' : '🔇';
+}
+musicBtn.onclick = () => {
+  musicOn = !musicOn;
+  localStorage.setItem('musicOn', musicOn ? '1' : '0');
+  if (musicOn) tryPlay(bgm); else bgm.pause();
+  updateMusicBtn();
+};
+
+function go(name) {
+  const prev = current;
+  current = name;
+  syncMusic(name, prev);
+  updateMusicBtn();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $('screen-' + name).classList.add('active');
+  const showVideo = VIDEO_SCREENS.has(name);
+  video.style.display = showVideo ? 'block' : 'none';
+  if (!showVideo) video.pause();
+}
+
+function showDialog(msg, buttons, sub = '') {
+  $('dialogMsg').textContent = msg;
+  $('dialogSub').textContent = sub;
+  $('dialogSub').style.display = sub ? 'block' : 'none';
+  fillButtons($('dialogBtns'), buttons, () => $('dialog').classList.remove('show'));
+  $('dialog').classList.add('show');
+}
+
+// ================= 全螢幕 =================
+const fsRoot = document.documentElement;
+const inFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement;
+function enterFullscreen() {
+  if (inFullscreen()) return;
+  const req = fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen;
+  if (!req) return;                       // iPhone 的瀏覽器不支援網頁全螢幕
+  try {
+    const r = req.call(fsRoot, { navigationUI: 'hide' });
+    if (r && r.catch) r.catch(() => {});
+  } catch (e) {}
+}
+// 被使用者/系統退出全螢幕後，下一次點擊會自動再進入（瀏覽器規定一定要有點擊才能進全螢幕）
+document.addEventListener('pointerup', enterFullscreen, true);
+
+// ================= 開場影片 =================
+// 開場前的遮罩：label = 白底提示文字；傳 null 代表隱藏遮罩
+let gateShown = false;
+function setGate(label) {
+  gateShown = label !== null;
+  if (gateShown) $('tapLabel').textContent = label;
+  $('tapStart').style.display = gateShown ? 'flex' : 'none';
+}
+
+function playIntro() {
+  go('intro');
+  setGate(null);
+  video.currentTime = 0;
+  tryPlay(video, () => setGate('點一下播放'));     // 瀏覽器擋自動播放 → 要點一下
+}
+// 進站第一個畫面就是 intro：停在第一格，等使用者點一下才開始播放
+function showIntroGate() {
+  go('intro');
+  setGate('提高音量並播放');
+}
+$('tapStart').onclick = () => { enterFullscreen(); setGate(null); video.play(); };
+
+// 連按任意處 N 下 → 跳過開場影片（直接顯示選項）
+let skipCount = 0, skipLast = 0;
+$('screen-intro').addEventListener('pointerdown', () => {
+  if (gateShown) return;                                  // 還沒開始播放的那一下不算
+  const now = performance.now();
+  skipCount = (now - skipLast <= CONFIG.skipTapGapMs) ? skipCount + 1 : 1;
+  skipLast = now;
+  if (skipCount >= CONFIG.skipTaps) {
+    skipCount = 0;
+    video.pause();
+    if (video.duration) video.currentTime = video.duration;   // 停在最後一格，跟自然播完一樣
+    go('choice');
+  }
+});
+video.addEventListener('ended', () => go('choice'));
+video.addEventListener('error', () => go('choice'));
+
+// ================= 選項 / 求我小遊戲 =================
+$('btnAgain').onclick = () => {
+  showDialog('想重看啊，求我啊', [{ text: '拜託，求求你了！', onClick: startBeg }]);
+};
+$('btnPlay').onclick = () => go('menu');
+
+let begLeft = 0;
+function startBeg() {
+  begLeft = CONFIG.begCount;
+  $('begPrompt').textContent = `拜託我 ${CONFIG.begCount} 次就再給你看一次`;
+  updateBegCount();
+  go('beg');
+}
+function updateBegCount() { $('begCount').textContent = `還要拜託 ${begLeft} 次`; }
+$('begBtn').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (begLeft <= 0) return;
+  begLeft--;
+  updateBegCount();
+  const b = $('begBtn');
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  if (begLeft === 0) setTimeout(playIntro, CONFIG.begReplayDelayMs);
+});
+
+// ================= 主選單 / 選關 =================
+// 遊玩方式：彈出提示框，不換頁，所以背景音樂不會重播
+$('btnHow').onclick = () => showDialog('遊玩方式', [{ text: '知道了' }], [
+  '按住螢幕任一點開始，貓咪會朝你的手指衝過來。',
+  '拖著手指到處跑，別讓貓咪的臉碰到你的手指！',
+  `成功撐滿 ${CONFIG.winSeconds} 秒，就算逗貓成功。`,
+  '放開手指的話，貓咪還是會追向你最後碰的那一點。',
+].join('\n\n'));
+$('btnStart').onclick = () => go('levels');
+$('btnLevelsBack').onclick = () => go('menu');
+
+// 點一下 → 開始關卡（為了判斷是不是連點，會等一小段時間）
+// 彩蛋：連點兩下，第二下按住 eggHoldMs 不放 → 直接跳出過關畫面
+function attachLevelButton(b, lv) {
+  let startTimer = null, holdTimer = null, holding = false, pressed = false;
+  const cancelAll = () => {
+    clearTimeout(startTimer); clearTimeout(holdTimer);
+    startTimer = holdTimer = null; holding = pressed = false;
+  };
+  b.addEventListener('pointerdown', () => {
+    pressed = true;
+    if (startTimer) {                                   // 第二下
+      clearTimeout(startTimer); startTimer = null;
+      holding = true;
+      holdTimer = setTimeout(() => { cancelAll(); showResult('clear', lv, 0); }, CONFIG.eggHoldMs);
+    }
+  });
+  b.addEventListener('pointerup', () => {
+    if (!pressed) return;
+    if (holding) { cancelAll(); startLevel(lv); return; }   // 第二下沒按滿 → 當一般點擊，開始關卡
+    pressed = false;
+    startTimer = setTimeout(() => { startTimer = null; startLevel(lv); }, CONFIG.eggDoubleTapMs);
+  });
+  b.addEventListener('pointercancel', cancelAll);
+  b.addEventListener('pointerleave', () => { if (holding) cancelAll(); });   // 滑鼠按著移出按鈕
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+for (const lv of LEVELS) {
+  const b = document.createElement('button');
+  b.className = 'btn alt';
+  b.innerHTML = `${lv.name}<small>${lv.desc}</small>`;
+  attachLevelButton(b, lv);
+  $('levelList').appendChild(b);
+}
+
+// 過關 / 失敗共用同一個畫面：黑底、上方彩色大字、畫框、下方對話框
+function showResult(kind, lv, seconds) {
+  const cleared = kind === 'clear';
+  const c = cleared ? CLEAR[lv.id] : FAIL;
+  $('clearTitle').textContent = cleared ? '過關！！' : '失敗';
+  $('clearTitle').className = cleared ? 'ok' : 'fail';
+  $('clearImg').src = encodeURI(c.img);
+  $('bubbleText').textContent = c.text;
+  $('clearSub').textContent = seconds ? `你撐了 ${seconds.toFixed(1)} 秒！` : '';
+  fillButtons($('clearBtns'), cleared
+    ? [{ text: 'OK', onClick: () => go('menu') }]
+    : [{ text: '再試一次', onClick: () => startLevel(lv) }, { text: '回主選單', alt: true, onClick: () => go('menu') }]);
+  go('clear');
+}
+
+// ================= 貓咪遊戲：狀態 =================
+const canvas = $('c');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, unit = 0;                       // unit = 螢幕短邊，所有尺寸、速度都用它換算
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;       // 改尺寸會重置 context，所以設定都放在這裡
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  unit = Math.min(W, H);
+}
+window.addEventListener('resize', resize);
+resize();
+const catRadius = () => unit * CONFIG.catRadiusRatio;
+
+let level = LEVELS[0];
+let state = 'ready';            // ready | playing | ended
+let cats = [];
+let target = null;              // 手指目前（或最後）的位置
+let touchId = null;
+let elapsed = 0;
+let toastShown = false;
+
+const setHud = sec => { $('hud').textContent = sec.toFixed(1) + ' 秒'; };
+const setBar = sec => { $('bar').style.width = Math.min(100, sec / CONFIG.winSeconds * 100) + '%'; };
+
+function showToast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  setTimeout(() => $('toast').classList.remove('show'), CONFIG.toastMs);
+}
+
+function startLevel(lv) {
+  level = lv;
+  state = 'ready';
+  cats = []; target = null; touchId = null;
+  elapsed = 0; toastShown = false;
+  setHud(0); setBar(0);
+  $('toast').classList.remove('show');
+  $('readyTitle').textContent = lv.name;
+  $('ready').classList.remove('hidden');
+  go('game');
+}
+
+// ================= 貓咪遊戲：出生 =================
+function spawnFarFrom(p) {
+  let pos;
+  for (let i = 0; i < CONFIG.spawnTries; i++) {
+    pos = { x: rand(0, W), y: rand(0, H) };
+    if (Math.hypot(pos.x - p.x, pos.y - p.y) > unit * CONFIG.spawnMinDistRatio) break;
+  }
+  return pos;
+}
+
+// 離觸控點最遠的角落（往內縮一個貓頭半徑，貓才看得到）
+function farthestCorner(p) {
+  const m = catRadius();
+  return { x: p.x < W / 2 ? W - m : m, y: p.y < H / 2 ? H - m : m };
+}
+
+// first = 第一波（開局那批）；多貓關卡的第一波從螢幕中央出生，之後增生的從最遠的角落出生
+function makeCat(p, first) {
+  const pos = !level.multiSpawn ? spawnFarFrom(p)
+            : first ? { x: W / 2, y: H / 2 }
+            : farthestCorner(p);
+  return {
+    x: pos.x, y: pos.y,
+    bornAt: elapsed,                                                          // 出現時間（算保護期）
+    ph1: rand(0, TAU), ph2: rand(0, TAU),                                     // 忽快忽慢的相位與頻率：每隻貓都不同
+    w1: CONFIG.wobbleFreq[0] * randIn(CONFIG.wobbleFreqJitter),
+    w2: CONFIG.wobbleFreq[1] * randIn(CONFIG.wobbleFreqJitter),
+    animOffset: rand(0, ANIM_PERIOD),                                         // 傾斜／張嘴的起始時間
+    wander: 0, wanderTo: 0, nextWanderAt: 0,                                  // 前進方向的隨機偏移
+    nextHideAt: elapsed + randIn(CONFIG.blinkFirstSec), hiddenUntil: 0,       // 消失時間
+  };
+}
+
+function desiredCats() {
+  if (level.grow) return 1 + Math.floor(elapsed / level.grow.every);
+  return level.cats || 1;
+}
+
+function beginPlay(p) {
+  state = 'playing';
+  elapsed = 0; cats = [];
+  while (cats.length < desiredCats()) cats.push(makeCat(p, true));
+  $('ready').classList.add('hidden');
+  updateMusicBtn();
+}
+
+function lose() {
+  state = 'ended';
+  // 無終點關卡：撐過 winSeconds 後被抓 → 當作過關（顯示撐了幾秒）
+  showResult(level.endless && elapsed >= CONFIG.winSeconds ? 'clear' : 'fail', level, elapsed);
+}
+
+function win() {
+  state = 'ended';
+  showResult('clear', level, 0);
+}
+
+// ================= 貓咪遊戲：輸入 =================
+$('quitBtn').onclick = () => go('levels');
+
+const pointOf = e => ({ x: e.clientX, y: e.clientY });
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (touchId !== null || state === 'ended') return;      // 只追第一根手指
+  const p = pointOf(e);
+  if (state === 'ready') beginPlay(p);
+  touchId = e.pointerId;
+  target = p;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId === touchId) target = pointOf(e);
+});
+const release = e => { if (e.pointerId === touchId) touchId = null; };
+canvas.addEventListener('pointerup', release);
+canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// ================= 貓咪遊戲：更新 =================
+// 第 6 關：RAMP.after 秒後，速度每秒 × factor，最多 × max
+function rampMult() {
+  const rp = level.ramp;
+  if (!rp || elapsed <= rp.after) return 1;
+  return Math.min(rp.max, Math.pow(rp.factor, elapsed - rp.after));
+}
+
+function baseSpeed(c) {
+  if (!level.wobble) return level.speed * unit;
+  // 兩個不同頻率的波疊在一起 → 忽快忽慢（在 min~max 之間）
+  const mix = CONFIG.wobbleMix;
+  const s = mix * Math.sin(elapsed * c.w1 + c.ph1) + (1 - mix) * Math.sin(elapsed * c.w2 + c.ph2);   // -1..1
+  const { min, max } = level.wobble;
+  return (min + (max - min) * (s + 1) / 2) * unit;
+}
+
+const catSpeed = c => baseSpeed(c) * rampMult();
+const isHidden = c => elapsed < c.hiddenUntil;
+const inGrace = c => level.multiSpawn && elapsed - c.bornAt < CONFIG.spawnGraceSec;   // 出生保護期
+
+// 消失（第 4 關起）：隱形時照樣移動、照樣會碰到手指
+function updateBlink(c) {
+  if (!level.blink || elapsed < c.nextHideAt) return;
+  c.hiddenUntil = elapsed + CONFIG.blinkHideSec;
+  c.nextHideAt = c.hiddenUntil + randIn(CONFIG.blinkGapSec);
+}
+
+// 方向 = 朝手指 + 一個平滑變化的隨機偏移；越靠近手指偏移越小，才不會繞圈追不到
+function moveCat(c, dt) {
+  const dx = target.x - c.x, dy = target.y - c.y;
+  const d = Math.hypot(dx, dy);
+  if (d === 0) return;
+  if (elapsed >= c.nextWanderAt) {
+    c.wanderTo = rand(-CONFIG.wanderMaxDeg, CONFIG.wanderMaxDeg) * DEG;
+    c.nextWanderAt = elapsed + randIn(CONFIG.wanderEverySec);
+  }
+  c.wander += (c.wanderTo - c.wander) * Math.min(1, dt * CONFIG.wanderSmooth);
+  const near = Math.min(1, d / (unit * CONFIG.wanderFadeRatio));
+  const ang = Math.atan2(dy, dx) + c.wander * near;
+  const step = Math.min(catSpeed(c) * dt, d);
+  c.x += Math.cos(ang) * step;
+  c.y += Math.sin(ang) * step;
+}
+
+function update(dt) {
+  if (state !== 'playing' || !target) return;
+
+  elapsed += dt;
+  setHud(elapsed); setBar(elapsed);
+
+  // 第 6 關：貓越來越多
+  while (cats.length < desiredCats()) cats.push(makeCat(target, false));
+
+  const r = catRadius();
+  for (const c of cats) {
+    updateBlink(c);
+    moveCat(c, dt);
+    // 貓頭邊緣碰到手指 → 失敗（出生保護期內不算）
+    if (!inGrace(c) && Math.hypot(target.x - c.x, target.y - c.y) <= r) { lose(); return; }
+  }
+
+  if (elapsed >= CONFIG.winSeconds) {
+    if (!level.endless) { win(); return; }
+    if (!toastShown) {
+      toastShown = true;
+      showToast(`已撐過 ${CONFIG.winSeconds} 秒！繼續撐到被抓為止`);
+    }
+  }
+}
+
+// ================= 貓咪遊戲：繪圖 =================
+const catImg = new Image();   catImg.src = CAT_SRC.closed;
+const catImgOpen = new Image(); catImgOpen.src = CAT_SRC.open;
+const loaded = img => img.complete && img.naturalWidth > 0;
+
+// 閉嘴／張嘴每 mouthSwitchSec 秒切換一次（每隻貓起始狀態不同）
+const mouthOpen = c => Math.floor((elapsed + c.animOffset) / CONFIG.mouthSwitchSec) % 2 === 1;
+
+// 不間斷左右來回傾斜 ±tiltDeg 度，從一邊擺到另一邊約 tiltSwingSec 秒；每隻貓起始時間不同
+function tiltAngle(c) {
+  const phase = (elapsed + c.animOffset) / (CONFIG.tiltSwingSec * 2) * TAU;
+  return Math.sin(phase) * CONFIG.tiltDeg * DEG;
+}
+
+const dot = (x, y, r, color) => {
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+};
+
+// angle = 旋轉角度（弧度），繞著圓臉的圓心轉，不影響碰撞判定
+function drawCat(x, y, r, lookX, lookY, angle = 0, open = false) {
+  if (!loaded(catImg)) { drawCatFallback(x, y, r, lookX, lookY); return; }
+  const img = (open && loaded(catImgOpen)) ? catImgOpen : catImg;
+  const k = r / CAT_IMG.R;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.drawImage(img, -CAT_IMG.cx * k, -CAT_IMG.cy * k, img.naturalWidth * k, img.naturalHeight * k);
+  ctx.restore();
+}
+
+// 圖片還沒載入時的備用（畫出來的橘貓）
+function drawCatFallback(x, y, r, lookX, lookY) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#f5a623';
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * r * 0.95, -r * 0.2);
+    ctx.lineTo(s * r * 0.6, -r * 1.05);
+    ctx.lineTo(s * r * 0.1, -r * 0.7);
+    ctx.closePath(); ctx.fill();
+  }
+  dot(0, 0, r, '#f5a623');
+  for (const s of [-1, 1]) {
+    dot(s * r * 0.35, -r * 0.1, r * 0.2, '#fff');
+    dot(s * r * 0.35 + lookX * r * 0.08, -r * 0.1 + lookY * r * 0.08, r * 0.1, '#222');
+  }
+  ctx.fillStyle = '#ff7aa2';
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.09, r * 0.17); ctx.lineTo(r * 0.09, r * 0.17); ctx.lineTo(0, r * 0.28);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#222'; ctx.lineWidth = Math.max(1, r * 0.035); ctx.lineCap = 'round';
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * r * 0.5, r * 0.3); ctx.lineTo(s * r * 1.0, r * 0.2);
+    ctx.moveTo(s * r * 0.5, r * 0.4); ctx.lineTo(s * r * 1.0, r * 0.47);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const TARGET_RGB = '255,90,120';       // 手指標記的顏色
+
+function drawTarget(visibleCats) {
+  ctx.strokeStyle = 'rgba(255,255,255,.22)';
+  ctx.lineWidth = 2; ctx.setLineDash([8, 10]);
+  for (const c of visibleCats) {
+    ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(target.x, target.y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  const held = touchId !== null;
+  dot(target.x, target.y, unit * CONFIG.targetRingRatio, `rgba(${TARGET_RGB},${held ? .35 : .15})`);
+  dot(target.x, target.y, unit * CONFIG.targetDotRatio, `rgba(${TARGET_RGB},${held ? 1 : .5})`);
+}
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  const r = catRadius();
+
+  if (state === 'ready') {                       // 開始前：中間放一隻貓當預覽
+    drawCat(W / 2, H * CONFIG.readyCatY, r, 0, 0);
+    return;
+  }
+
+  const playing = state === 'playing';
+  const visible = cats.filter(c => !(playing && isHidden(c)));
+  if (target) drawTarget(visible);
+
+  for (const c of visible) {
+    let lx = 0, ly = 0;
+    if (target) {
+      const d = Math.hypot(target.x - c.x, target.y - c.y) || 1;
+      lx = (target.x - c.x) / d; ly = (target.y - c.y) / d;
+    }
+    ctx.globalAlpha = playing && inGrace(c) ? CONFIG.graceAlpha : 1;
+    drawCat(c.x, c.y, r, lx, ly, playing ? tiltAngle(c) : 0, playing && mouthOpen(c));
+    ctx.globalAlpha = 1;
+  }
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, CONFIG.maxDt);
+  last = now;
+  if (current === 'game') { update(dt); render(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ================= 進站：先要點一下（解決手機擋自動播放，也順便進全螢幕）=================
+showIntroGate();
+</script>
+</body>
+</html>
