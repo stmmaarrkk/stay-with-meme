@@ -350,7 +350,8 @@ const CONFIG = {
   eggDoubleTapMs: 350,         // 兩下點擊的間隔上限
 
   // —— 貓咪外觀 ——
-  catRadiusRatio: 0.09,        // 貓頭半徑（螢幕短邊比例，也是碰撞範圍）
+  catRadiusRatio: 0.09,        // 貓頭半徑（螢幕短邊比例，畫出來的大小）
+  hitRatio: 0.6,               // 碰撞範圍 = 貓頭半徑 × 這個值（小於 1 = 判定比外觀小，比較好閃）
   tiltDeg: 30,                 // 左右來回傾斜的角度（± 這個值）
   tiltSwingSec: 1.0,           // 從一邊擺到另一邊要幾秒
   mouthSwitchSec: 1.0,         // 閉嘴／張嘴每隔幾秒切換一次
@@ -812,6 +813,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 const catRadius = () => unit * CONFIG.catRadiusRatio;
+const hitRadius = () => catRadius() * CONFIG.hitRatio;
 
 let level = LEVELS[0];
 let state = 'ready';            // ready | playing | ended
@@ -974,7 +976,7 @@ function update(dt) {
   // 第 6 關：貓越來越多
   while (cats.length < desiredCats()) cats.push(makeCat(target, false));
 
-  const r = catRadius();
+  const r = hitRadius();
   for (const c of cats) {
     updateBlink(c);
     moveCat(c, dt);
