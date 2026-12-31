@@ -178,6 +178,69 @@
   #dialogMsg { font-size: 24px; font-weight: 700; line-height: 1.4; margin: 0; }
   #dialogSub { font-size: 16px; opacity: .85; margin: 0; white-space: pre-line; line-height: 1.5; }
   #dialogCard .btn { width: 100%; }
+  #dialogFields { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  #dialogFields:empty { display: none; }
+  #dialogErr { font-size: 15px; color: #ff8a8a; margin: -4px 0 0; min-height: 0; }
+  #dialogErr:empty { display: none; }
+  /* 輸入框：字體 >= 16px，iPhone 才不會自動放大畫面；要覆蓋全域的禁止選取 */
+  .field {
+    width: 100%; font: inherit; font-size: 18px; padding: 13px 14px; color: #fff; text-align: center;
+    background: #14162a; border: 2px solid #4b5384; border-radius: 12px; outline: none;
+    -webkit-user-select: text; user-select: text;
+  }
+  .field:focus { border-color: var(--accent); }
+  .field::placeholder { color: #8a90b3; }
+
+  /* ---- 主選單：暱稱、排行榜 ---- */
+  .menuTop { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #btnName {
+    font-size: 16px; font-weight: 700; color: #fff; padding: 8px 16px; cursor: pointer; max-width: 80vw;
+    background: rgba(20,22,42,.62); border: 1px solid rgba(255,255,255,.35); border-radius: 999px;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .menuRow { display: flex; gap: 12px; width: min(82vw, 340px); }
+  .menuRow .btn { width: auto; flex: 1; padding-left: 8px; padding-right: 8px; }
+
+  /* ---- 排行榜 ---- */
+  #lb {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+    background: rgba(5,6,15,.78); padding: 16px;
+  }
+  #lb.show { display: flex; }
+  #lbCard {
+    background: #262b4a; border-radius: 22px; padding: 20px 14px 16px; width: min(94vw, 440px);
+    max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
+    display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.5);
+  }
+  #lbCard h2 { margin: 0; font-size: 26px; text-align: center; }
+  #lbTabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  #lbTabs button {
+    padding: 7px 14px; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer;
+    background: var(--bg); border: 2px solid var(--alt); border-radius: 999px;
+  }
+  #lbTabs button.on { background: var(--accent); border-color: var(--accent); }
+  #lbList { flex: 1; min-height: 120px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  .lbMsg { text-align: center; opacity: .8; padding: 28px 8px; font-size: 17px; }
+  .lbRow { display: flex; gap: 10px; padding: 9px 8px; border-radius: 12px; align-items: flex-start; }
+  .lbRow:nth-child(odd) { background: rgba(255,255,255,.05); }
+  .lbRow.me { background: rgba(255,107,139,.28); }
+  .lbRank { flex: none; width: 34px; text-align: center; font-size: 18px; font-weight: 800; padding-top: 1px; }
+  .lbMain { flex: 1; min-width: 0; }
+  .lbName { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+  .lbQuote { font-size: 14px; opacity: .8; margin-top: 2px; overflow-wrap: anywhere; }
+  .lbSec { flex: none; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #lbClose { width: 100%; }
+
+  /* ---- 結算畫面：送出成績 ---- */
+  #submitBox { display: none; flex-direction: column; align-items: center; gap: 6px; width: min(92vw, 400px); }
+  #submitBox.show { display: flex; }
+  #submitRow { display: flex; gap: 8px; width: 100%; }
+  #submitRow .field { flex: 1; min-width: 0; text-align: left; padding: 11px 12px; font-size: 16px; }
+  #btnSubmit { flex: none; width: auto; padding: 11px 18px; font-size: 17px; }
+  #submitStatus { font-size: 15px; min-height: 18px; opacity: .95; }
+  #submitStatus.err { color: #ff8a8a; }
+  #submitStatus.ok { color: #3ddc84; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -206,9 +269,15 @@
 </div>
 
 <div id="screen-menu" class="screen center">
-  <h1>陪陪林聰明</h1>
+  <div class="menuTop">
+    <h1>陪陪林聰明</h1>
+    <button id="btnName"></button>
+  </div>
   <div class="menuBtns">
-    <button class="btn alt" id="btnHow">遊玩方式</button>
+    <div class="menuRow">
+      <button class="btn alt" id="btnHow">遊玩方式</button>
+      <button class="btn alt" id="btnBoard">🏆 排行榜</button>
+    </div>
     <button class="btn" id="btnStart">開始逗貓</button>
   </div>
 </div>
@@ -237,6 +306,13 @@
   <div id="frameWrap"><img id="clearImg" alt=""></div>
   <div id="clearBottom">
     <div id="bubble"><span id="bubbleText"></span></div>
+    <div id="submitBox">
+      <div id="submitRow">
+        <input id="msgInput" class="field" type="text" maxlength="30" placeholder="勝利宣言（選填）" autocomplete="off">
+        <button id="btnSubmit" class="btn">送出成績</button>
+      </div>
+      <div id="submitStatus"></div>
+    </div>
     <div id="clearBtns" class="btnCol"></div>
   </div>
 </div>
@@ -245,7 +321,18 @@
   <div id="dialogCard">
     <p id="dialogMsg"></p>
     <p id="dialogSub"></p>
+    <div id="dialogFields"></div>
+    <p id="dialogErr"></p>
     <div id="dialogBtns" class="btnCol"></div>
+  </div>
+</div>
+
+<div id="lb">
+  <div id="lbCard">
+    <h2>🏆 排行榜</h2>
+    <div id="lbTabs"></div>
+    <div id="lbList"></div>
+    <button class="btn alt" id="lbClose">關閉</button>
   </div>
 </div>
 
@@ -290,6 +377,16 @@ const CONFIG = {
   targetDotRatio: 0.015,       // 手指標記的中心點半徑（短邊比例）
   maxDpr: 2,                   // 畫布最高解析度倍率
   maxDt: 0.05,                 // 單一影格最大時間（秒），避免切分頁回來後貓咪瞬移
+};
+
+// ---- 排行榜（Google Sheet + Apps Script）----
+// 部署 apps-script/Code.gs 之後，把「網頁應用程式網址」貼在這裡；留空 = 排行榜功能關閉
+const LEADERBOARD_URL = 'https://script.google.com/macros/s/AKfycbzewbS4HynNfLzZY7lW1iVc6uv5clD4MRXOBBa7XsJ2KundOmjvg0WG_PKprJLcDkuw7A/exec';
+const BOARD = {
+  top: 20,             // 排行榜顯示前幾名
+  nameMax: 12,         // 暱稱最多幾個字
+  messageMax: 30,      // 勝利宣言最多幾個字
+  timeoutMs: 12000,    // 連線等太久就放棄
 };
 
 // ---- 速度（單位：每秒移動「螢幕短邊」的幾倍）----
@@ -368,6 +465,7 @@ const musicBtn = $('musicBtn');
 const VIDEO_SCREENS = new Set(['intro', 'choice']);            // 這兩個畫面底下顯示影片
 const MUSIC_SCREENS = new Set(['menu', 'levels', 'game', 'clear']);   // 這幾個畫面有背景音樂
 let current = '';
+let playerName = localStorage.getItem('playerName') || '';
 let musicOn = localStorage.getItem('musicOn') !== '0';
 
 // 背景音樂：從主選單開始播，之後每切換一次頁面就從頭播放、無限循環
@@ -401,14 +499,36 @@ function go(name) {
   const showVideo = VIDEO_SCREENS.has(name);
   video.style.display = showVideo ? 'block' : 'none';
   if (!showVideo) video.pause();
+  if (name === 'menu' && !playerName) askName(true);      // 還沒有暱稱 → 進主選單就要求輸入
 }
 
-function showDialog(msg, buttons, sub = '') {
+// fields = [{ placeholder, max, value }]：對話框裡的輸入框。
+// 按鈕的 onClick 會收到所有輸入框的文字（陣列）；回傳字串 = 驗證失敗，顯示錯誤並保持開啟
+let dialogGen = 0;
+function showDialog(msg, buttons, sub = '', fields = []) {
+  const gen = ++dialogGen;
   $('dialogMsg').textContent = msg;
   $('dialogSub').textContent = sub;
   $('dialogSub').style.display = sub ? 'block' : 'none';
-  fillButtons($('dialogBtns'), buttons, () => $('dialog').classList.remove('show'));
+  $('dialogErr').textContent = '';
+  $('dialogFields').innerHTML = '';
+  const inputs = fields.map(f => {
+    const el = document.createElement('input');
+    el.type = 'text'; el.className = 'field'; el.autocomplete = 'off';
+    el.placeholder = f.placeholder || ''; el.maxLength = f.max; el.value = f.value || '';
+    $('dialogFields').appendChild(el);
+    return el;
+  });
+  fillButtons($('dialogBtns'), buttons.map(b => ({ ...b, onClick: () => {
+    const r = b.onClick && b.onClick(inputs.map(i => i.value));
+    if (typeof r === 'string') { $('dialogErr').textContent = r; return; }
+    if (gen === dialogGen) $('dialog').classList.remove('show');   // onClick 若又開了新對話框就別關掉它
+  } })));
+  inputs.forEach(el => el.addEventListener('keydown', e => {      // Enter = 按第一顆按鈕
+    if (e.key === 'Enter') { e.preventDefault(); $('dialogBtns').firstChild.click(); }
+  }));
   $('dialog').classList.add('show');
+  if (inputs[0]) inputs[0].focus();
 }
 
 // ================= 全螢幕 =================
@@ -498,6 +618,98 @@ $('btnHow').onclick = () => showDialog('遊玩方式', [{ text: '知道了' }], 
   '放開手指的話，貓咪還是會追向你最後碰的那一點。',
 ].join('\n\n'));
 $('btnStart').onclick = () => go('levels');
+
+// ---- 暱稱 ----
+const cleanText = (s, max) => [...s.replace(/\s+/g, ' ').trim()].slice(0, max).join('');
+function updateNameBtn() { $('btnName').textContent = `👤 ${playerName || '未命名'} ✎`; }
+// required = 第一次（沒有取消鈕，一定要取個名字）
+function askName(required) {
+  const buttons = [{ text: '確定', onClick: ([v]) => {
+    const name = cleanText(v, BOARD.nameMax);
+    if (!name) return '請輸入暱稱';
+    playerName = name;
+    localStorage.setItem('playerName', name);
+    updateNameBtn();
+  } }];
+  if (!required) buttons.push({ text: '取消', alt: true });
+  showDialog(required ? '你叫什麼名字？' : '修改暱稱', buttons,
+    `最多 ${BOARD.nameMax} 個字，會顯示在排行榜上`, [{ placeholder: '輸入暱稱', max: BOARD.nameMax * 2, value: playerName }]);
+}
+$('btnName').onclick = () => askName(false);
+updateNameBtn();
+
+// ---- 排行榜（資料存在 Google Sheet，透過 Apps Script 網頁應用程式存取）----
+const RANKED = LEVELS.filter(l => l.endless);          // 只有「撐到被抓為止」的關卡有分數可排
+const shortName = lv => lv.name.split(' - ')[0];
+const boardOn = () => !!LEADERBOARD_URL;
+
+// 呼叫 Apps Script（GET 取榜單、POST 送成績）；回傳解析後的 JSON，連線失敗或逾時就丟錯
+// POST 用 text/plain 是為了避免 CORS 預檢（Apps Script 不支援 OPTIONS）
+async function callBoard(url, init = {}) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), BOARD.timeoutMs);
+  try {
+    return await (await fetch(url, { ...init, signal: ctl.signal })).json();
+  } finally { clearTimeout(timer); }
+}
+const fetchBoard = levelId => callBoard(`${LEADERBOARD_URL}?action=list&level=${levelId}&limit=${BOARD.top}`);
+const postScore = body => callBoard(LEADERBOARD_URL, {
+  method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body),
+});
+
+const MEDALS = ['🥇', '🥈', '🥉'];
+let boardLevel = null, boardReq = 0;
+function renderBoardRows(rows) {
+  const list = $('lbList');
+  list.innerHTML = '';
+  if (!rows.length) { list.innerHTML = '<div class="lbMsg">還沒有人上榜，你當第一名吧！</div>'; return; }
+  rows.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'lbRow' + (playerName && r.name.toLowerCase() === playerName.toLowerCase() ? ' me' : '');
+    const rank = document.createElement('div'); rank.className = 'lbRank'; rank.textContent = MEDALS[i] || (i + 1);
+    const main = document.createElement('div'); main.className = 'lbMain';
+    const name = document.createElement('div'); name.className = 'lbName'; name.textContent = r.name;
+    main.appendChild(name);
+    if (r.message) {
+      const q = document.createElement('div'); q.className = 'lbQuote'; q.textContent = `「${r.message}」`;
+      main.appendChild(q);
+    }
+    const sec = document.createElement('div'); sec.className = 'lbSec'; sec.textContent = `${Number(r.seconds).toFixed(1)} 秒`;
+    row.append(rank, main, sec);
+    list.appendChild(row);
+  });
+}
+function lbMessage(text) { $('lbList').innerHTML = ''; const d = document.createElement('div'); d.className = 'lbMsg'; d.textContent = text; $('lbList').appendChild(d); }
+
+async function loadBoard(lv) {
+  boardLevel = lv;
+  [...$('lbTabs').children].forEach((b, i) => b.classList.toggle('on', RANKED[i] === lv));
+  const req = ++boardReq;
+  lbMessage('載入中…');
+  try {
+    const data = await fetchBoard(lv.id);
+    if (req !== boardReq) return;                    // 期間又切換了分頁，丟掉舊結果
+    if (!data.ok) throw new Error(data.error);
+    renderBoardRows(data.rows);
+  } catch (e) {
+    if (req === boardReq) lbMessage('讀取失敗，請稍後再試');
+  }
+}
+
+function openBoard(lv = RANKED[0]) {
+  if (!boardOn()) { showDialog('排行榜還沒開放', [{ text: '好' }]); return; }
+  $('lbTabs').innerHTML = '';
+  for (const l of RANKED) {
+    const b = document.createElement('button');
+    b.textContent = shortName(l);
+    b.onclick = () => loadBoard(l);
+    $('lbTabs').appendChild(b);
+  }
+  $('lb').classList.add('show');
+  loadBoard(lv);
+}
+$('btnBoard').onclick = () => openBoard();
+$('lbClose').onclick = () => { boardReq++; $('lb').classList.remove('show'); };
 $('btnLevelsBack').onclick = () => go('menu');
 
 // 點一下 → 開始關卡（為了判斷是不是連點，會等一小段時間）
@@ -544,11 +756,45 @@ function showResult(kind, lv, seconds) {
   $('clearImg').src = encodeURI(c.img);
   $('bubbleText').textContent = c.text;
   $('clearSub').textContent = seconds ? `你撐了 ${seconds.toFixed(1)} 秒！` : '';
+  setupSubmit(cleared && lv.endless && seconds > 0 && boardOn() ? { lv, seconds } : null);
   fillButtons($('clearBtns'), cleared
     ? [{ text: 'OK', onClick: () => go('menu') }]
     : [{ text: '再試一次', onClick: () => startLevel(lv) }, { text: '回主選單', alt: true, onClick: () => go('menu') }]);
   go('clear');
 }
+
+// 結算畫面的「送出成績」：只有有分數的關卡、真的撐了秒數才會出現（彩蛋直接過關不算）
+let pending = null, submitting = false;
+function setStatus(text, cls = '') { $('submitStatus').textContent = text; $('submitStatus').className = cls; }
+function setupSubmit(p) {
+  pending = p; submitting = false;
+  $('submitBox').classList.toggle('show', !!p);
+  $('msgInput').value = ''; $('msgInput').disabled = false;
+  $('btnSubmit').disabled = false; $('btnSubmit').textContent = '送出成績';
+  setStatus(`以「${playerName}」上榜`);
+}
+$('btnSubmit').onclick = async () => {
+  if (!pending || submitting) return;
+  submitting = true;
+  $('btnSubmit').disabled = true;
+  setStatus('送出中…');
+  try {
+    const data = await postScore({
+      action: 'submit', level: pending.lv.id, name: playerName,
+      seconds: Math.round(pending.seconds * 100) / 100, message: cleanText($('msgInput').value, BOARD.messageMax),
+    });
+    if (!data.ok) throw new Error(data.error);
+    $('msgInput').disabled = true;
+    $('btnSubmit').textContent = '已送出 ✓';
+    setStatus(`🎉 已上榜！目前第 ${data.rank} 名`, 'ok');
+    pending = null;
+  } catch (e) {
+    submitting = false;
+    $('btnSubmit').disabled = false;
+    setStatus('送出失敗，再試一次', 'err');
+  }
+};
+$('msgInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('btnSubmit').click(); } });
 
 // ================= 貓咪遊戲：狀態 =================
 const canvas = $('c');
