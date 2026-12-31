@@ -343,14 +343,14 @@
 
 <script>
 // 版本號：1.主版本.修訂號。每次發版修訂號 +1；大改版才動中間那一位
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 
 // ================= 參數（想調整就改這裡）=================
 const CONFIG = {
   // —— 流程 ——
   begCount: 10,                // 「拜託我」要點幾次
   begReplayDelayMs: 250,       // 點完最後一下後，等多久開始重播 intro
-  winSeconds: 20,              // 每關撐幾秒算過關
+  winSeconds: 12,              // 每關撐幾秒算過關（第 6 關另外設定）
   toastMs: 2500,               // 「已撐過 N 秒」提示顯示多久
   skipTaps: 4,                 // 開場影片：連按幾下就跳過
   skipTapGapMs: 1000,          // 連按的間隔上限（超過就重新計算）
