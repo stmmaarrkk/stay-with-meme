@@ -343,7 +343,7 @@
 
 <script>
 // 版本號：1.主版本.修訂號。每次發版修訂號 +1；大改版才動中間那一位
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 
 // ================= 參數（想調整就改這裡）=================
 const CONFIG = {
@@ -792,7 +792,7 @@ $('btnSubmit').onclick = async () => {
   try {
     const data = await postScore({
       action: 'submit', level: pending.lv.id, name: playerName,
-      seconds: Math.round(pending.seconds * 100) / 100, message: cleanText($('msgInput').value, BOARD.messageMax),
+      seconds: Math.round(pending.seconds * 100) / 100, version: VERSION, message: cleanText($('msgInput').value, BOARD.messageMax),
     });
     if (!data.ok) throw new Error(data.error);
     $('msgInput').disabled = true;
