@@ -397,7 +397,8 @@ const WOBBLE_MIN = 0.55;             // 第 3 關起：忽快忽慢的最慢速�
 const WOBBLE_FAST_RATIO = 3;         // 最快 = 最慢的幾倍
 const WOBBLE = { min: WOBBLE_MIN, max: WOBBLE_MIN * WOBBLE_FAST_RATIO };
 const L5_CATS = 2;                               // 第 5 關貓的數量
-const GROW = { every: 5 };                       // 第 6 關：每幾秒多一隻（沒有上限）
+const GROW = { every: 4 };                       // 第 6 關：每幾秒多一隻（沒有上限）
+const L6_WIN_SECONDS = 18;                       // 第 6 關：撐幾秒算過關（之後繼續撐，被抓才結算並可上榜）
 const RAMP = { after: 15, factor: 1.1, max: 2 }; // 第 6 關：幾秒後每秒 ×factor，最多 ×max
 
 // 每一關都建立在前一關之上：
@@ -405,7 +406,7 @@ const RAMP = { after: 15, factor: 1.1, max: 2 }; // 第 6 關：幾秒後每秒 
 const L3 = { wobble: WOBBLE };
 const L4 = { ...L3, blink: true };
 const L5 = { ...L4, cats: L5_CATS, multiSpawn: true };
-const L6 = { ...L4, grow: GROW, ramp: RAMP, endless: true, multiSpawn: true };
+const L6 = { ...L4, grow: GROW, ramp: RAMP, endless: true, multiSpawn: true, winSeconds: L6_WIN_SECONDS };
 
 const LEVELS = [
   { id: 1, name: '第一關 - 初來乍到', desc: '林聰明有些生澀', speed: SPEED1 },
@@ -824,7 +825,8 @@ let elapsed = 0;
 let toastShown = false;
 
 const setHud = sec => { $('hud').textContent = sec.toFixed(1) + ' 秒'; };
-const setBar = sec => { $('bar').style.width = Math.min(100, sec / CONFIG.winSeconds * 100) + '%'; };
+const winSecs = () => level.winSeconds ?? CONFIG.winSeconds;       // 關卡自己有設定就用自己的
+const setBar = sec => { $('bar').style.width = Math.min(100, sec / winSecs() * 100) + '%'; };
 
 function showToast(text) {
   $('toast').textContent = text;
@@ -893,7 +895,7 @@ function beginPlay(p) {
 function lose() {
   state = 'ended';
   // 無終點關卡：撐過 winSeconds 後被抓 → 當作過關（顯示撐了幾秒）
-  showResult(level.endless && elapsed >= CONFIG.winSeconds ? 'clear' : 'fail', level, elapsed);
+  showResult(level.endless && elapsed >= winSecs() ? 'clear' : 'fail', level, elapsed);
 }
 
 function win() {
@@ -984,11 +986,11 @@ function update(dt) {
     if (!inGrace(c) && Math.hypot(target.x - c.x, target.y - c.y) <= r) { lose(); return; }
   }
 
-  if (elapsed >= CONFIG.winSeconds) {
+  if (elapsed >= winSecs()) {
     if (!level.endless) { win(); return; }
     if (!toastShown) {
       toastShown = true;
-      showToast(`已撐過 ${CONFIG.winSeconds} 秒！繼續撐到被抓為止`);
+      showToast(`已撐過 ${winSecs()} 秒！繼續撐到被抓為止`);
     }
   }
 }
