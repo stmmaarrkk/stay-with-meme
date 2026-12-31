@@ -343,7 +343,7 @@
 
 <script>
 // 版本號：1.主版本.修訂號。每次發版修訂號 +1；大改版才動中間那一位
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 
 // ================= 參數（想調整就改這裡）=================
 const CONFIG = {
@@ -485,6 +485,15 @@ function syncMusic(name, prev) {
   if (!(name === 'clear' && prev === 'game')) bgm.currentTime = 0;
   tryPlay(bgm);
 }
+
+// 離開頁面（切到別的分頁／App、鎖屏）就暫停音樂，回來再接著播（不從頭）
+function syncMusicVisibility() {
+  if (document.hidden) bgm.pause();
+  else if (MUSIC_SCREENS.has(current) && musicOn) tryPlay(bgm);
+}
+document.addEventListener('visibilitychange', syncMusicVisibility);
+window.addEventListener('pagehide', () => bgm.pause());
+window.addEventListener('pageshow', syncMusicVisibility);
 
 // 音樂按鈕：只在有音樂的畫面出現，而且遊戲進行中不顯示
 function updateMusicBtn() {
